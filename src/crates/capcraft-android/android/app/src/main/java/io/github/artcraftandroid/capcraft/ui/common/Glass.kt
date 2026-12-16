@@ -21,7 +21,7 @@ fun Modifier.glass(
     alpha: Float = 1f,
     elevation: Dp = 0.dp,
 ): Modifier = this
-    .shadow(elevation, shape, clip = false, ambient = Color(0x55000000), spot = Color(0x55000000))
+    .shadow(elevation, shape, clip = false)
     .clip(shape)
     .background(tint.copy(alpha = alpha))
     .background(Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x00FFFFFF), Color(0x40FFFFFF))))

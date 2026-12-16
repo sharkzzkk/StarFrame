@@ -1,6 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.home
 
 import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.R
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.ComponentActivity
