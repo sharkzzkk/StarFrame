@@ -89,7 +89,7 @@ jobs:
           key: ffmpeg-aarch64-linux-android-${{ env.NDK_VERSION }}-${{ hashFiles('src/scripts/ffmpeg-mobile.sh') }}
       - name: FFmpeg for Android
         if: steps.ffmpeg.outputs.cache-hit != 'true'
-        run: src/scripts/ffmpeg-mobile.sh aarch64-linux-android
+        run: bash src/scripts/ffmpeg-mobile.sh aarch64-linux-android
       - name: FFmpeg for Android (save)
         if: steps.ffmpeg.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
@@ -98,7 +98,7 @@ jobs:
           key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
 
       - name: sherpa-onnx for Android
-        run: src/scripts/sherpa-mobile.sh aarch64-linux-android
+        run: bash src/scripts/sherpa-mobile.sh aarch64-linux-android
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -127,7 +127,7 @@ jobs:
           CAPCRAFT_KEY_PASSWORD: ${{ secrets.CAPCRAFT_KEY_PASSWORD }}
         run: |
           cd src
-          eval "$(scripts/mobile-env.sh aarch64-linux-android)"
+          eval "$(bash scripts/mobile-env.sh aarch64-linux-android)"
           cd crates/capcraft-android/android
           ./gradlew assembleRelease "-Pcapcraft.abis=arm64-v8a" "-Pcapcraft.version=$VERSION" --no-daemon
           mkdir -p "$GITHUB_WORKSPACE/dist"
