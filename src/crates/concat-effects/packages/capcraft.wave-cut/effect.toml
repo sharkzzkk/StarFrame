@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's wave. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's wave. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.wave-cut"

@@ -1,9 +1,9 @@
 format = 2
 
-# CapCraft's word by word animations for titles and captions: the words
+# StarFrame's word by word animations for titles and captions: the words
 # appearing one after another, or all there and lit one after another in a
 # colour, karaoke-style. Set from the text Animations' In shelf, never
-# listed. Written for CapCraft for Android (AGPL-3.0-or-later).
+# listed. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.word-reveal"

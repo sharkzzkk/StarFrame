@@ -1,8 +1,8 @@
 format = 2
 
-# CapCraft's text glow: a soft light in a chosen colour around a title's
+# StarFrame's text glow: a soft light in a chosen colour around a title's
 # letters, set from the text panel's Glow tab rather than the effects list.
-# Written for CapCraft for Android (AGPL-3.0-or-later).
+# Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.text-glow"

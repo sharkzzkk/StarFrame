@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/capcraft-512.png" alt="Ícone do StarFrame" width="128">
+  <img src="docs/images/starframe-512.png" alt="Ícone do StarFrame" width="128">
 </p>
 
 <h1 align="center">StarFrame para Android</h1>
@@ -14,7 +14,7 @@
   <img alt="Interface Kotlin e Jetpack Compose" src="https://img.shields.io/badge/UI-Kotlin%20%C2%B7%20Jetpack%20Compose-blue?style=flat">
   <img alt="Android mínimo 10" src="https://img.shields.io/badge/min-Android%2010%20%28API%2029%29-blue?style=flat">
   <img alt="Licença AGPL" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue?style=flat">
-  <img alt="Versão 1.0.0" src="https://img.shields.io/badge/version-1.0.0-4d9cff?style=flat">
+  <img alt="Versão 1.0.1" src="https://img.shields.io/badge/version-1.0.1-4d9cff?style=flat">
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ O projeto é desenvolvido e mantido por um único criador. Isso significa que a 
 
 A edição é organizada ao redor de projetos locais. Um projeto pode reunir clipes de vídeo, imagens, textos, adesivos, efeitos, transições e elementos de áudio. A linha do tempo permite estruturar esses elementos, ajustar sua duração e posicionamento e construir uma sequência que corresponda à intenção de quem está editando. A prévia permite acompanhar a composição enquanto as alterações são realizadas, e as ferramentas contextuais apresentam operações relacionadas ao item selecionado.
 
-O StarFrame está na versão 1.0.0. O conjunto de recursos é amplo, mas o comportamento, a apresentação e a disponibilidade de ferramentas podem mudar entre versões. A fase beta também significa que podem existir limitações, incompatibilidades específicas de aparelhos e problemas ainda não identificados. A documentação descreve a direção e os recursos presentes no projeto, mas não substitui os avisos de cada versão nem garante que todos os dispositivos apresentem resultados idênticos.
+O StarFrame está na versão 1.0.1. Esta atualização melhora a reprodução da prévia durante a edição. O comportamento e o desempenho podem variar conforme o aparelho e a complexidade do projeto; as notas de cada versão registram as mudanças incluídas.
 
 ## Princípios do projeto
 
@@ -192,7 +192,7 @@ Recomenda-se manter cópias dos vídeos, imagens e projetos importantes fora do 
 
 ## Estado do desenvolvimento
 
-O StarFrame está na versão 1.0.0 e seu conjunto de ferramentas evolui ao longo do tempo. A tabela abaixo resume o escopo funcional indicado nesta distribuição. A marcação de um recurso como disponível não elimina a possibilidade de limitações específicas, erros ou diferenças de desempenho entre dispositivos.
+O StarFrame está na versão 1.0.1 e seu conjunto de ferramentas evolui ao longo do tempo. A tabela abaixo resume o escopo funcional desta distribuição. O desempenho varia entre dispositivos.
 
 | Área | Estado nesta base |
 |---|---|

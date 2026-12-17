@@ -1,7 +1,6 @@
-# Release pipeline: pushing a version tag (v0.0.1-beta, v0.2.0, v1.0.0-rc.1, …) builds the APK (for
-# 64-bit ARM phones) signed with the release key and makes it a draft GitHub release named after the
-# tag, with an empty "What's Changed" section. Fill that in on GitHub and publish the draft: it
-# becomes the latest release (betas too: while the app is in beta, every release is one).
+# Release pipeline: pushing a version tag builds the APK for 64-bit ARM phones, signed with the
+# release key, and creates a draft GitHub release with the notes from RELEASE_NOTES_<version>.md.
+# Verify the APK and publish the draft on GitHub.
 #
 # A manual run (Actions › Release › Run workflow) is a dry run: it builds the APK at the version in
 # gradle.properties and keeps it as the run's artifact, and releases nothing.
@@ -44,7 +43,7 @@ jobs:
       - id: v
         name: Resolve version
         run: |
-          listed="$(sed -n 's/^capcraft\.version=//p' src/crates/capcraft-android/android/gradle.properties)"
+          listed="$(sed -n 's/^starframe\.version=//p' src/crates/capcraft-android/android/gradle.properties)"
           if [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"; else v="$listed"; fi
           if ! printf '%s' "$v" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
             echo "::error::'$v' is not a version like 1.2.3 or 1.2.3-beta"
@@ -52,7 +51,7 @@ jobs:
           fi
           # the tag must be the version gradle.properties names (F-Droid builds from that file)
           if [ "$v" != "$listed" ]; then
-            echo "::error::the tag is v$v but gradle.properties says capcraft.version=$listed: set it (and capcraft.versionCode) before tagging"
+            echo "::error::the tag is v$v but gradle.properties says starframe.version=$listed: set it (and starframe.versionCode) before tagging"
             exit 1
           fi
           echo "version=$v" >>"$GITHUB_OUTPUT"
@@ -129,7 +128,7 @@ jobs:
           cd src
           eval "$(bash scripts/mobile-env.sh aarch64-linux-android)"
           cd crates/capcraft-android/android
-          ./gradlew assembleRelease "-Pcapcraft.abis=arm64-v8a" "-Pcapcraft.version=$VERSION" --no-daemon
+          ./gradlew assembleRelease "-Pstarframe.abis=arm64-v8a" "-Pstarframe.version=$VERSION" --no-daemon
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/starframe-android-$VERSION.apk"
 
@@ -170,6 +169,8 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           name: release-apk
@@ -177,5 +178,7 @@ jobs:
 
       - name: Draft the release
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "## What's Changed" -- dist/*
+          notes="RELEASE_NOTES_${GITHUB_REF_NAME#v}.md"
+          test -f "$notes"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$notes" -- dist/*
           echo "Draft **$GITHUB_REF_NAME** is ready: fill in What's Changed and publish it." >>"$GITHUB_STEP_SUMMARY"

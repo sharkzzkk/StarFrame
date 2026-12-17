@@ -1,7 +1,7 @@
 format = 2
 
-# CapCraft's confetti: bright paper pieces falling and turning over the
-# picture. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's confetti: bright paper pieces falling and turning over the
+# picture. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.confetti"

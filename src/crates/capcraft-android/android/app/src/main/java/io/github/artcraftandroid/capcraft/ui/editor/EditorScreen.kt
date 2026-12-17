@@ -323,7 +323,7 @@ private class ScrubMeter {
     fun rest(width: Int, height: Int) {
         if (frames == 0) return
         val span = (last - first).coerceAtLeast(1L)
-        android.util.Log.d("CapCraft", "scrub %d frames, %.1f fps, %.1f ms a frame at %dx%d".format(frames, frames * 1e9 / span, busy / 1e6 / frames, width, height))
+        android.util.Log.d("StarFrame", "scrub %d frames, %.1f fps, %.1f ms a frame at %dx%d".format(frames, frames * 1e9 / span, busy / 1e6 / frames, width, height))
         frames = 0
         busy = 0L
     }
@@ -361,10 +361,12 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
             fun frameAt(us: Long) = us * num / (den * 1_000_000L)
             fun timeOf(frame: Long) = (4 * frame + 1) * den * 1_000_000L / (4 * num)
             suspend fun make(frame: Long): Bitmap? {
-                val pic = withContext(Threads.preview) {
-                    runCatching { s.frame(timeOf(frame), width.toUInt(), height.toUInt(), Motion.PLAYING) }.getOrNull()
+                val b = withContext(Threads.preview) {
+                    val pic = runCatching {
+                        s.frame(timeOf(frame), width.toUInt(), height.toUInt(), Motion.PLAYING)
+                    }.getOrNull() ?: return@withContext null
+                    pic.intoBitmap(buffers.take())
                 } ?: return null
-                val b = pic.intoBitmap(buffers.take()) ?: return null
                 buffers.put(b)
                 return b
             }
@@ -389,7 +391,7 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                     frames++
                     val now = System.nanoTime()
                     if (now - since >= 2_000_000_000L) {
-                        android.util.Log.d("CapCraft", "preview %.1f fps at %dx%d, %d frames skipped".format(frames * 1e9 / (now - since), width, height, skipped))
+                        android.util.Log.d("StarFrame", "preview %.1f fps at %dx%d, %d frames skipped".format(frames * 1e9 / (now - since), width, height, skipped))
                         frames = 0
                         skipped = 0
                         since = now
@@ -401,11 +403,12 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
         } else {
             suspend fun show(at: Long, motion: Motion) {
                 val started = System.nanoTime()
-                val pic = withContext(Threads.preview) {
-                    runCatching { s.frame(at, width.toUInt(), height.toUInt(), motion) }.getOrNull()
+                val b = withContext(Threads.preview) {
+                    val pic = runCatching { s.frame(at, width.toUInt(), height.toUInt(), motion) }.getOrNull()
+                        ?: return@withContext null
+                    pic.intoBitmap(buffers.take())
                 } ?: return
                 if (motion == Motion.SCRUBBING) meter.add(started)
-                val b = pic.intoBitmap(buffers.take()) ?: return
                 buffers.put(b)
                 vm.lastFrame = b
                 image = b.asImageBitmap()

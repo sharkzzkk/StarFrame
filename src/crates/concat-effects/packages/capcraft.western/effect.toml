@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's own filter. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's own filter. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.western"

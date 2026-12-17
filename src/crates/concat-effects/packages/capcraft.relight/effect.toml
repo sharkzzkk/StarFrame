@@ -1,9 +1,9 @@
 format = 2
 
-# CapCraft's relight: the picture lit again by a key light of one colour
+# StarFrame's relight: the picture lit again by a key light of one colour
 # from a chosen side and a fill of another from the far side, with a soft
 # round of light where a face would be. Set from the Relight panel's looks
-# rather than the effects list. Written for CapCraft for Android
+# rather than the effects list. Written for StarFrame for Android
 # (AGPL-3.0-or-later).
 
 [effect]

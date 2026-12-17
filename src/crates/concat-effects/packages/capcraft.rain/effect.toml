@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's rain. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's rain. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.rain"

@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's dip to white. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's dip to white. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.fade-white"

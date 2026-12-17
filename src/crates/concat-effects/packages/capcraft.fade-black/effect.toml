@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's dip to black. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's dip to black. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.fade-black"

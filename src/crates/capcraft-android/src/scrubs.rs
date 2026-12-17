@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Shark
 
-//! Each video's scrub copy, read while the playhead is dragged: written in
-//! the background into the project's cache, one at a time, from the moment
-//! the video is added or the project opens. Playback and the playhead at
-//! rest read the files themselves. See `concat_host::scrub`.
+//! Each video's proxy is prepared in the project's cache after the video is
+//! added or the project opens. Playback can use it when available, with the
+//! original media as a fallback. See `concat_host::scrub`.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -50,6 +49,16 @@ pub(crate) fn see_to(session: &Session, seen: &mut HashSet<String>) {
     let project = Path::new(session.path());
     for (id, video) in videos(session) {
         if seen.insert(id) {
+            // Playback can use this low-resolution stand-in as soon as it
+            // lands; the reader falls back to the original until then.
+            concat_host::proxy::ensure(
+                project,
+                &video.path,
+                video.width,
+                video.height,
+                video.range,
+                video.hdr,
+            );
             concat_host::scrub::ensure(
                 project,
                 &video.path,
@@ -66,7 +75,8 @@ pub(crate) fn see_to(session: &Session, seen: &mut HashSet<String>) {
 /// range they no longer are: nothing else clears them.
 pub(crate) fn sweep(session: &Session) {
     let project = Path::new(session.path());
-    let keep: HashSet<_> = videos(session)
+    let videos = videos(session);
+    let keep: HashSet<_> = videos
         .iter()
         .filter_map(|(_, video)| concat_host::scrub::path_for(project, &video.path, video.range))
         .collect();
@@ -74,6 +84,20 @@ pub(crate) fn sweep(session: &Session) {
     if swept > 0 {
         log::info!(
             "{swept} stale scrub copies swept from {}",
+            project.display()
+        );
+    }
+    let keep: HashSet<_> = videos
+        .iter()
+        .filter(|(_, video)| concat_host::proxy::wanted(video.width, video.height))
+        .filter_map(|(_, video)| {
+            concat_host::proxy::path_for(project, &video.path, video.range, video.hdr)
+        })
+        .collect();
+    let swept = concat_host::proxy::sweep(project, &keep);
+    if swept > 0 {
+        log::info!(
+            "{swept} stale proxy copies swept from {}",
             project.display()
         );
     }

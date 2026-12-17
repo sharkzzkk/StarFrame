@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's light sweep. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's light sweep. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.light-sweep"

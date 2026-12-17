@@ -1,7 +1,7 @@
 format = 2
 
-# CapCraft's twinkle: glints that swell and fade over the picture. Written
-# for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's twinkle: glints that swell and fade over the picture. Written
+# for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.twinkle"

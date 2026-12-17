@@ -1,7 +1,7 @@
 format = 2
 
-# CapCraft's retouch: skin smoothed and brightened, the rest of the picture
-# left as it is. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's retouch: skin smoothed and brightened, the rest of the picture
+# left as it is. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.retouch"

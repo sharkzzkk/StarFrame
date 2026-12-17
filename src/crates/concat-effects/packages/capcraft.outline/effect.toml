@@ -1,8 +1,8 @@
 format = 2
 
-# CapCraft's outline glow, for the body effects: a neon line around what a
+# StarFrame's outline glow, for the body effects: a neon line around what a
 # cutout keeps, drawn on the clear part just outside it. Written for
-# CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.outline"

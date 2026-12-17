@@ -297,7 +297,7 @@ fun ValueSlider(
 val LocalSolidThumbs = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
- * CapCraft's slider: a 2dp track, cyan where it is set, a ring for a thumb, and the value above it
+ * StarFrame's slider: a 2dp track, cyan where it is set, a ring for a thumb, and the value above it
  * while a finger is on it, fading a moment after it lifts.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

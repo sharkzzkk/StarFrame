@@ -52,7 +52,7 @@ object Type {
 }
 
 @Composable
-fun CapCraftTheme(content: @Composable () -> Unit) {
+fun StarFrameTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = Palette.Accent,

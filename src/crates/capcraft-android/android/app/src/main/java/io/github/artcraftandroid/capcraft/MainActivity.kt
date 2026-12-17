@@ -22,7 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.IntentCompat
 import io.github.artcraftandroid.capcraft.engine.userMessage
-import io.github.artcraftandroid.capcraft.ui.CapCraftTheme
+import io.github.artcraftandroid.capcraft.ui.StarFrameTheme
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorScreen
@@ -46,9 +46,9 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         shared.value = sharedUris(intent)
-        val app = application as CapCraftApplication
+        val app = application as StarFrameApplication
         setContent {
-            CapCraftTheme {
+            StarFrameTheme {
                 var ready by remember { mutableStateOf<Result<Unit>?>(null) }
                 LaunchedEffect(Unit) { ready = app.engine.await() }
                 when (val r = ready) {

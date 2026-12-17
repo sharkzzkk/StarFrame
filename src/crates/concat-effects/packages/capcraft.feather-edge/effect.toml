@@ -1,8 +1,8 @@
 format = 2
 
-# CapCraft's feather edge: a cutout's edge softened inward, set from the
+# StarFrame's feather edge: a cutout's edge softened inward, set from the
 # Chroma key panel rather than the effects list.
-# Written for CapCraft for Android (AGPL-3.0-or-later).
+# Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.feather-edge"

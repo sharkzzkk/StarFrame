@@ -1,8 +1,8 @@
 format = 2
 
-# CapCraft's text shadow: the letters' shape cast in a chosen colour, at a
+# StarFrame's text shadow: the letters' shape cast in a chosen colour, at a
 # distance and angle, softened by a blur. Set from the text panel's Shadow
-# tab rather than the effects list. Written for CapCraft for Android
+# tab rather than the effects list. Written for StarFrame for Android
 # (AGPL-3.0-or-later).
 
 [effect]

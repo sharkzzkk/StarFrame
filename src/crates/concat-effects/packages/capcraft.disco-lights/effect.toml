@@ -1,7 +1,7 @@
 format = 2
 
-# CapCraft's disco lights: three coloured lights sweeping the frame on loops
-# of their own. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's disco lights: three coloured lights sweeping the frame on loops
+# of their own. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.disco-lights"

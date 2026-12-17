@@ -13,26 +13,26 @@ plugins {
 val crateDir: File = rootDir.parentFile
 val cargoWorkspaceDir: File = crateDir.parentFile.parentFile
 val rustAbis: List<String> =
-    providers.gradleProperty("capcraft.abis").getOrElse("arm64-v8a").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    providers.gradleProperty("starframe.abis").getOrElse("arm64-v8a").split(',').map { it.trim() }.filter { it.isNotEmpty() }
 val minApi = 29
 
-// The app's version: gradle.properties' capcraft.version. The version code follows from it
+// The app's version: gradle.properties' starframe.version. The version code follows from it
 // (0.0.1-beta → 101, 0.0.1-beta.2 → 102, 0.0.1 → 199, 0.1.0-beta → 10001), times ten plus the ABI
 // of a one-ABI build (armeabi-v7a 1, arm64-v8a 2, x86_64 3; 0 for several).
-val appVersion: String = providers.gradleProperty("capcraft.version").get()
+val appVersion: String = providers.gradleProperty("starframe.version").get()
 val appVersionCode: Int = run {
     val m = requireNotNull(Regex("""(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z-]+?(\.(\d+))?)?""").matchEntire(appVersion)) {
-        "capcraft.version $appVersion is not a version like 1.2.3, 1.2.3-beta or 1.2.3-beta.4"
+        "starframe.version $appVersion is not a version like 1.2.3, 1.2.3-beta or 1.2.3-beta.4"
     }
     val (major, minor, patch) = m.groupValues.subList(1, 4).map { it.toInt() }
     val pre = if (m.groupValues[4].isEmpty()) null else m.groupValues[6].toIntOrNull() ?: 1
     require(minor < 100 && patch < 100 && (pre ?: 1) in 1..98) {
-        "capcraft.version $appVersion: minor and patch must be under 100, and a pre-release's number 1 to 98"
+        "starframe.version $appVersion: minor and patch must be under 100, and a pre-release's number 1 to 98"
     }
     val base = ((major * 100 + minor) * 100 + patch) * 100 + (pre ?: 99)
-    providers.gradleProperty("capcraft.versionCode").orNull?.let { listed ->
+    providers.gradleProperty("starframe.versionCode").orNull?.let { listed ->
         require(listed.trim().toIntOrNull() == base) {
-            "gradle.properties: capcraft.versionCode=$listed, but version $appVersion's is $base (set both before tagging)"
+            "gradle.properties: starframe.versionCode=$listed, but version $appVersion's is $base (set both before tagging)"
         }
     }
     val abi = when (rustAbis.singleOrNull()) {
@@ -46,9 +46,9 @@ val appVersionCode: Int = run {
 
 // The release key, when the build is given one (the release workflow passes it from the
 // repository's secrets). Without one a release build is signed with the debug key; with
-// -Pcapcraft.unsigned=true (F-Droid's build) it is not signed at all.
+// -Pstarframe.unsigned=true (F-Droid's build) it is not signed at all.
 val releaseKeystore: String? = providers.environmentVariable("CAPCRAFT_KEYSTORE").orNull
-val unsignedRelease: Boolean = providers.gradleProperty("capcraft.unsigned").orNull == "true"
+val unsignedRelease: Boolean = providers.gradleProperty("starframe.unsigned").orNull == "true"
 
 /** rustup's `cargo`, else `cargo` from PATH; `CARGO` overrides. */
 val cargoExecutable: String = run {

@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's neon edges. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's neon edges. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.neon-edges"

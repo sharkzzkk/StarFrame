@@ -952,7 +952,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
 
     /** Shows a failure and logs it. */
     private fun fail(error: Throwable) {
-        android.util.Log.w("CapCraft", "edit failed", error)
+        android.util.Log.w("StarFrame", "edit failed", error)
         message = error.userMessage
     }
 

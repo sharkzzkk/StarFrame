@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's swing. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's swing. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.swing-cut"

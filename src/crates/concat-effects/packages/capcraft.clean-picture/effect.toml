@@ -1,7 +1,7 @@
 format = 2
 
-# CapCraft's picture noise reduction, from the Video quality tab: grain and
-# speckle smoothed while edges stay sharp. Written for CapCraft for Android
+# StarFrame's picture noise reduction, from the Video quality tab: grain and
+# speckle smoothed while edges stay sharp. Written for StarFrame for Android
 # (AGPL-3.0-or-later).
 
 [effect]

@@ -330,7 +330,7 @@ private fun open(context: Context, uri: Uri, gif: Boolean, photo: Boolean = fals
     }
 }
 
-/** Saves a still as a JPEG in Pictures/CapCraft. */
+/** Saves a still as a JPEG in Pictures/StarFrame. */
 private fun publishPhoto(context: Context, picture: Bitmap): Uri? = runCatching {
     val name = "StarFrame_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".jpg"
     val values = ContentValues().apply {
@@ -349,7 +349,7 @@ private fun publishPhoto(context: Context, picture: Bitmap): Uri? = runCatching 
     uri
 }.getOrNull()
 
-/** Copies a finished GIF into Pictures/CapCraft and deletes the cache copy. */
+/** Copies a finished GIF into Pictures/StarFrame and deletes the cache copy. */
 private fun publishGif(context: Context, file: File): Uri? = runCatching {
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
@@ -368,7 +368,7 @@ private fun publishGif(context: Context, file: File): Uri? = runCatching {
     uri
 }.getOrNull()
 
-/** Copies the finished file into Movies/CapCraft and deletes the cache copy. */
+/** Copies the finished file into Movies/StarFrame and deletes the cache copy. */
 private fun publish(context: Context, file: File): Uri? = runCatching {
     val values = ContentValues().apply {
         put(MediaStore.Video.Media.DISPLAY_NAME, file.name)

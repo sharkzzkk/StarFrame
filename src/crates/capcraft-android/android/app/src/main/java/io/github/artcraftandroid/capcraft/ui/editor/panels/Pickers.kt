@@ -494,7 +494,7 @@ private data class Knob(val key: String, val label: String, val min: Float, val 
 
 private const val ADJUST = "concat.adjust"
 
-/** Brilliance, clarity, grain and the bands of HSL: CapCraft's package beside the engine's Adjust. */
+/** Brilliance, clarity, grain and the bands of HSL: StarFrame's package beside the engine's Adjust. */
 private const val PLUS = "capcraft.adjust-plus"
 
 /** The knobs that open a sheet rather than a slider. */
@@ -605,9 +605,9 @@ private fun linkParams(vm: EditorViewModel, clipId: String?, pkg: String): JSONO
 
 /**
  * [chain] with the Adjust links set to [adjust] and [plus] (none where empty), the engine's first
- * and CapCraft's straight after, the chain's other links as they were. With [layer] the engine's
+ * and StarFrame's straight after, the chain's other links as they were. With [layer] the engine's
  * link stays even with nothing set: an adjustment layer is known by it, and one left with only
- * CapCraft's was no longer taken for one, so the next move started another layer.
+ * StarFrame's was no longer taken for one, so the next move started another layer.
  */
 private fun withAdjust(chain: JSONArray, adjust: JSONObject, plus: JSONObject, layer: Boolean = false): JSONArray {
     val next = JSONArray()
@@ -630,7 +630,7 @@ private fun withAdjust(chain: JSONArray, adjust: JSONObject, plus: JSONObject, l
 
 /**
  * Whether Adjust works on [clip]: a video, a picture, or an adjustment layer - one made with the
- * engine's Adjust, or one an earlier build left with only CapCraft's.
+ * engine's Adjust, or one an earlier build left with only StarFrame's.
  */
 private fun takesAdjust(clip: ClipView?): Boolean =
     clip != null && (clip.kind == "video" || clip.kind == "image" || (clip.kind == "layer" && (clip.effectId == ADJUST || clip.effectId == PLUS)))

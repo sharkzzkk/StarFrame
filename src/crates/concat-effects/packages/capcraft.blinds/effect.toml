@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's blinds. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's blinds. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.blinds"

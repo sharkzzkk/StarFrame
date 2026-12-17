@@ -1,7 +1,7 @@
 format = 2
 
-# CapCraft's light leak: warm light getting in at the edges, as at an old
-# camera's. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's light leak: warm light getting in at the edges, as at an old
+# camera's. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.light-leak"

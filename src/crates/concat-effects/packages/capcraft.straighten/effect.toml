@@ -1,8 +1,8 @@
 format = 2
 
-# CapCraft's straightening, set by the crop page's ruler: the picture turned
+# StarFrame's straightening, set by the crop page's ruler: the picture turned
 # inside its own frame and grown just enough to still fill it. Written for
-# CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.straighten"

@@ -1158,7 +1158,7 @@ impl MobileSession {
             width,
             height,
             moving: motion == Motion::Playing,
-            proxy: false,
+            proxy: motion == Motion::Playing,
             scrub: motion == Motion::Scrubbing,
             color_space,
             canvas: settings.canvas,
@@ -1175,8 +1175,10 @@ impl MobileSession {
             Motion::Scrubbing => 0,
         };
         if ahead > 0 {
-            let monitor = context.monitor.clone();
-            std::thread::spawn(move || monitor.prefetch(clips, &settings, spec, ahead));
+            // Keep advances in frame order. A detached OS thread per frame
+            // let these calls race, so a late cursor could supersede newer
+            // playback work and leave the preview decoding on demand.
+            context.monitor.prefetch(clips, &settings, spec, ahead);
         }
         Ok(Picture {
             width,

@@ -138,7 +138,7 @@ pub(crate) fn name_of(commands: &[Command]) -> String {
         "reattachAudio" => "Recover audio",
         "setTimelineVideo" => "Format",
         "updateClip" => patch_name(value.get("patch")),
-        // CapCraft's own settings kept on the timeline, by where they are kept
+        // StarFrame's own settings kept on the timeline, by where they are kept
         "setTimelineExtra" => match value.get("key").and_then(Value::as_str).unwrap_or_default() {
             "capcraftBackground" | "capcraftBackgrounds" => "Background",
             "capcraftAnimations" => "Animation",

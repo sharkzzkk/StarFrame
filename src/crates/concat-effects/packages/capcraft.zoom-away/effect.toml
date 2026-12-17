@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's zoom away. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's zoom away. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.zoom-away"

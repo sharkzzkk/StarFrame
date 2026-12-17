@@ -1,6 +1,6 @@
 format = 2
 
-# CapCraft's diamond. Written for CapCraft for Android (AGPL-3.0-or-later).
+# StarFrame's diamond. Written for StarFrame for Android (AGPL-3.0-or-later).
 
 [effect]
 id = "capcraft.diamond"
