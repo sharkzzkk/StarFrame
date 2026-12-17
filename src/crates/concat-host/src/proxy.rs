@@ -7,7 +7,7 @@
 //!
 //! A 4K file decodes at a few frames a second on a laptop without
 //! hardware decode; its quarter-size copy decodes at dozens. So a file
-//! larger than HD gets one, written on the scheduler's proxy lane - one
+//! larger than 720p gets one, written on the scheduler's proxy lane - one
 //! at a time, on two threads, so the machine stays usable meanwhile - and
 //! adopted into the reader pool as the file's stand-in. A request that
 //! asks for the proxy reads it; the paused monitor and the export never
@@ -25,26 +25,26 @@ use concat_media::decode::{DecodeOptions, Decoder, FrameSource};
 use concat_media::{ColorRange, EncodeOptions, Encoder, FrameSink, Priority, RateMode, VideoCodec};
 
 /// A file with more pixels than this gets a proxy: anything larger than
-/// full HD.
-const PIXELS_WITHOUT_PROXY: u64 = 1920 * 1080;
-/// The proxy's long side is the original's divided by this, and never
-/// shorter than [`SHORTEST_LONG_SIDE`].
+/// 720p. Full HD is what most phones record.
+const PIXELS_WITHOUT_PROXY: u64 = 1280 * 720;
+/// The proxy's shorter side is a quarter of the source, but never below
+/// the phone preview's 540-pixel target (and never larger than the source).
 const DIVISOR: u32 = 4;
-const SHORTEST_LONG_SIDE: u32 = 960;
+const MIN_PROXY_SHORT_SIDE: u32 = 540;
 
 /// Whether a `width` by `height` file is worth a proxy.
 pub fn wanted(width: u32, height: u32) -> bool {
     u64::from(width) * u64::from(height) > PIXELS_WITHOUT_PROXY
 }
 
-/// The proxy's size for a `width` by `height` original: the long side a
-/// quarter of the original's, not under [`SHORTEST_LONG_SIDE`] and never
-/// over the original, the aspect kept, both sides even.
+/// The proxy's size for a `width` by `height` original: keep the shorter
+/// side at a quarter of the source, but at least 540 pixels for the phone
+/// preview; never upscale, preserve aspect, and make both sides even.
 pub fn size_for(width: u32, height: u32) -> (u32, u32) {
     let (width, height) = (width.max(2), height.max(2));
-    let long = width.max(height);
-    let target = (long / DIVISOR).max(SHORTEST_LONG_SIDE).min(long);
-    let scale = f64::from(target) / f64::from(long);
+    let short = width.min(height);
+    let target_short = (short / DIVISOR).max(MIN_PROXY_SHORT_SIDE).min(short);
+    let scale = f64::from(target_short) / f64::from(short);
     let side = |px: u32| (((f64::from(px) * scale).round() as u32) & !1).max(2);
     (side(width), side(height))
 }
@@ -65,6 +65,9 @@ pub fn path_for(
     let meta = std::fs::metadata(media).ok()?;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     media.hash(&mut hasher);
+    // Bump this profile when the proxy dimensions/encoding strategy changes,
+    // otherwise old, larger cache files would silently keep being reused.
+    "mobile-proxy-min-short-side-540-v2".hash(&mut hasher);
     meta.len().hash(&mut hasher);
     if let Some(range) = range {
         range.name().hash(&mut hasher);
@@ -341,7 +344,7 @@ mod tests {
 
     #[test]
     fn only_files_larger_than_hd_get_a_proxy() {
-        assert!(!wanted(1920, 1080));
+        assert!(wanted(1920, 1080));
         assert!(!wanted(1280, 720));
         assert!(wanted(3840, 2160));
         assert!(wanted(2560, 1440));
@@ -349,13 +352,15 @@ mod tests {
     }
 
     #[test]
-    fn a_proxy_is_a_quarter_of_the_long_side_but_never_tiny_or_larger() {
+    fn a_proxy_keeps_at_least_540_pixels_on_its_short_side_when_available() {
         assert_eq!(size_for(3840, 2160), (960, 540));
         assert_eq!(size_for(7680, 4320), (1920, 1080));
         // A tall file keeps its way up.
         assert_eq!(size_for(2160, 3840), (540, 960));
-        // A file too small for a quarter gets the floor, never upscaled.
+        // Small files are never upscaled to the minimum proxy size.
         assert_eq!(size_for(2560, 1440), (960, 540));
+        assert_eq!(size_for(1920, 1080), (960, 540));
+        assert_eq!(size_for(1080, 1080), (540, 540));
         assert_eq!(size_for(640, 480), (640, 480));
         // Odd sizes come out even, and nothing is ever under two.
         let (w, h) = size_for(3841, 2161);

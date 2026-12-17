@@ -71,11 +71,14 @@ import io.github.artcraftandroid.capcraft.ui.common.Toast
 import io.github.artcraftandroid.capcraft.ui.editor.panels.PanelHost
 import io.github.artcraftandroid.capcraft.ui.export.ExportScreen
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -305,7 +308,18 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
 }
 
 /** How long the playhead rests after a scrub before the monitor shows the exact frame, milliseconds. */
-private const val SCRUB_REST_MS = 150L
+private const val SCRUB_REST_MS = 250L
+
+/** The most pixels on the short side of a frame drawn while the picture moves. A still is drawn at full size. */
+private const val PLAYING_SHORT_SIDE = 540
+private const val SCRUBBING_SHORT_SIDE = 360
+
+/** [width] by [height] scaled down to at most [short] pixels on the short side, both even. */
+private fun capped(width: Int, height: Int, short: Int): Pair<Int, Int> {
+    val scale = min(1f, short.toFloat() / min(width, height).coerceAtLeast(1))
+    fun side(px: Int) = ((px * scale).roundToInt() / 2 * 2).coerceAtLeast(2)
+    return side(width) to side(height)
+}
 
 /** Counts the frames a drag of the playhead gets and how long each took, logged when it rests, as playback logs its rate. */
 private class ScrubMeter {
@@ -330,15 +344,34 @@ private class ScrubMeter {
 }
 
 /**
- * Three bitmaps the engine draws into in turn: the one on screen, the one made ahead of it while playing, and one
- * more, so the one on screen is never written mid-frame.
+ * A bounded pool with explicit ownership. A bitmap is either free, being filled,
+ * queued, or displayed; it is never overwritten while Compose can still draw it.
  */
+private class FrameBitmapPool(width: Int, height: Int, capacity: Int = 7) {
+    private val available = Channel<Bitmap>(capacity)
+
+    init {
+        repeat(capacity) {
+            available.trySend(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888))
+        }
+    }
+
+    suspend fun take(): Bitmap = available.receive()
+
+    fun put(bitmap: Bitmap) {
+        if (!bitmap.isRecycled && !available.trySend(bitmap).isSuccess) {
+            android.util.Log.w("StarFrame", "preview bitmap pool overflow; dropping a reusable bitmap")
+        }
+    }
+}
+
+/** Reuse for still/scrub requests, which are not part of the playback queue. */
 private class FrameBuffers {
-    private val bitmaps = arrayOfNulls<Bitmap>(3)
+    private val bitmaps = arrayOfNulls<Bitmap>(6)
     private var next = 0
     fun take(): Bitmap? = bitmaps[next]
-    fun put(b: Bitmap) {
-        bitmaps[next] = b
+    fun put(bitmap: Bitmap) {
+        bitmaps[next] = bitmap
         next = (next + 1) % bitmaps.size
     }
 }
@@ -360,51 +393,132 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
             val den = (vm.timeline?.fpsDen ?: 1L).coerceAtLeast(1L)
             fun frameAt(us: Long) = us * num / (den * 1_000_000L)
             fun timeOf(frame: Long) = (4 * frame + 1) * den * 1_000_000L / (4 * num)
-            suspend fun make(frame: Long): Bitmap? {
-                val b = withContext(Threads.preview) {
-                    val pic = runCatching {
-                        s.frame(timeOf(frame), width.toUInt(), height.toUInt(), Motion.PLAYING)
-                    }.getOrNull() ?: return@withContext null
-                    pic.intoBitmap(buffers.take())
-                } ?: return null
-                buffers.put(b)
-                return b
-            }
-            var shown = -1L
-            var ready: Bitmap? = null
-            var readyFrame = -1L
+            val (playW, playH) = capped(width, height, PLAYING_SHORT_SIDE)
+            val bitmapPool = withContext(Threads.preview) { FrameBitmapPool(playW, playH) }
+            // Low-overhead telemetry lets device testing distinguish slow rendering
+            // from a slow native frame request / bitmap copy.
+            val decodedCount = AtomicLong()
+            val decodeTotalNs = AtomicLong()
+            val decodeMaxNs = AtomicLong()
+            var shown = frameAt(vm.playhead)
             var frames = 0
             var skipped = 0L
             var since = System.nanoTime()
-            withContext(AndroidUiDispatcher.Main) {
-                while (isActive && vm.playing) {
-                    // each frame of the timeline is made once, while the one before it is on screen, and shown on the
-                    // display frame the playhead reaches it; one the engine was too slow for is skipped, not caught up
-                    // on, so the picture keeps time with the sound
-                    androidx.compose.runtime.withFrameNanos { }
-                    val frame = frameAt(vm.playhead)
-                    if (frame == shown) continue
-                    if (shown >= 0 && frame > shown + 1) skipped += frame - shown - 1
-                    val b = (if (frame == readyFrame) ready else null) ?: make(frame) ?: break
-                    image = b.asImageBitmap()
-                    shown = frame
-                    frames++
-                    val now = System.nanoTime()
-                    if (now - since >= 2_000_000_000L) {
-                        android.util.Log.d("StarFrame", "preview %.1f fps at %dx%d, %d frames skipped".format(frames * 1e9 / (now - since), width, height, skipped))
-                        frames = 0
-                        skipped = 0
-                        since = now
+            coroutineScope {
+                data class ReadyFrame(val index: Long, val bitmap: Bitmap)
+                // A bounded queue smooths short decode-time spikes without allowing
+                // memory usage to grow with the duration of the source video.
+                val readyFrames = Channel<ReadyFrame>(capacity = 2)
+                val producer = launch(Threads.preview) {
+                    try {
+                        val last = frameAt(((vm.timeline?.durationUs ?: 0L) - 1).coerceAtLeast(0L))
+                        var target = (frameAt(vm.playhead) + 1).coerceAtMost(last)
+                        while (isActive && target <= last) {
+                            val reusable = bitmapPool.take()
+                            val bitmap = try {
+                                val decodeStarted = System.nanoTime()
+                                val picture = s.frame(
+                                    timeOf(target), playW.toUInt(), playH.toUInt(), Motion.PLAYING,
+                                )
+                                val converted = picture.intoBitmap(reusable)
+                                val elapsed = System.nanoTime() - decodeStarted
+                                decodedCount.incrementAndGet()
+                                decodeTotalNs.addAndGet(elapsed)
+                                decodeMaxNs.updateAndGet { previous -> maxOf(previous, elapsed) }
+                                converted
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                bitmapPool.put(reusable)
+                                throw cancelled
+                            } catch (_: Exception) {
+                                null
+                            }
+                            if (bitmap == null) {
+                                bitmapPool.put(reusable)
+                                break
+                            }
+                            if (bitmap !== reusable) bitmapPool.put(reusable)
+                            try {
+                                readyFrames.send(ReadyFrame(target, bitmap))
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                bitmapPool.put(bitmap)
+                                throw cancelled
+                            }
+                            target++
+                        }
+                    } finally {
+                        readyFrames.close()
                     }
-                    readyFrame = frame + 1
-                    ready = make(readyFrame) ?: break
+                }
+                try {
+                    withContext(AndroidUiDispatcher.Main) {
+                        // Keep the first future frame instead of consuming and losing it.
+                        var lookahead: ReadyFrame? = null
+                        var displayed: Bitmap? = null
+                        var releaseAfterNextVsync: Bitmap? = null
+                        var releaseAfterAnotherVsync: Bitmap? = null
+                        while (isActive && vm.playing) {
+                            androidx.compose.runtime.withFrameNanos { }
+                            // Retire old ImageBitmaps for two vsyncs before reusing their
+                            // storage, avoiding writes while Compose is finishing a draw.
+                            releaseAfterAnotherVsync?.let(bitmapPool::put)
+                            releaseAfterAnotherVsync = releaseAfterNextVsync
+                            releaseAfterNextVsync = null
+
+                            val frame = frameAt(vm.playhead)
+                            var due: ReadyFrame? = null
+                            while (true) {
+                                val next = lookahead ?: readyFrames.tryReceive().getOrNull() ?: break
+                                lookahead = null
+                                if (next.index <= frame) {
+                                    // Older due frames that were never displayed can be reused now.
+                                    due?.let { bitmapPool.put(it.bitmap) }
+                                    due = next
+                                } else {
+                                    lookahead = next
+                                    break
+                                }
+                            }
+                            due?.let { ready ->
+                                if (shown >= 0 && ready.index > shown + 1) {
+                                    skipped += ready.index - shown - 1
+                                }
+                                image = ready.bitmap.asImageBitmap()
+                                releaseAfterNextVsync = displayed
+                                displayed = ready.bitmap
+                                shown = ready.index
+                                frames++
+                            }
+                            val now = System.nanoTime()
+                            if (now - since >= 2_000_000_000L) {
+                                val decoded = decodedCount.getAndSet(0L)
+                                val totalDecode = decodeTotalNs.getAndSet(0L)
+                                val maxDecode = decodeMaxNs.getAndSet(0L)
+                                val averageDecodeMs = if (decoded == 0L) 0.0
+                                    else totalDecode / 1e6 / decoded
+                                android.util.Log.d(
+                                    "StarFrame",
+                                    "preview %.1f fps at %dx%d, %d frames skipped; frame %.1f ms avg / %.1f ms max".format(
+                                        frames * 1e9 / (now - since), playW, playH, skipped,
+                                        averageDecodeMs, maxDecode / 1e6,
+                                    ),
+                                )
+                                frames = 0
+                                skipped = 0
+                                since = now
+                            }
+                        }
+                    }
+                } finally {
+                    producer.cancel()
+                    readyFrames.cancel()
                 }
             }
         } else {
             suspend fun show(at: Long, motion: Motion) {
                 val started = System.nanoTime()
+                val (w, h) = if (motion == Motion.SCRUBBING) capped(width, height, SCRUBBING_SHORT_SIDE) else width to height
                 val b = withContext(Threads.preview) {
-                    val pic = runCatching { s.frame(at, width.toUInt(), height.toUInt(), motion) }.getOrNull()
+                    val pic = runCatching { s.frame(at, w.toUInt(), h.toUInt(), motion) }.getOrNull()
                         ?: return@withContext null
                     pic.intoBitmap(buffers.take())
                 } ?: return
@@ -426,7 +540,7 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                     show(at, Motion.SCRUBBING)
                     rest = launch {
                         delay(SCRUB_REST_MS)
-                        meter.rest(width, height)
+                        capped(width, height, SCRUBBING_SHORT_SIDE).let { (w, h) -> meter.rest(w, h) }
                         show(at, Motion.STILL)
                     }
                 } else {

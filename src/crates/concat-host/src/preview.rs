@@ -76,10 +76,11 @@ impl FrameSpec {
 #[derive(Clone)]
 pub struct Monitor {
     pool: Arc<concat_media::ReaderPool>,
-    /// The last clip list's plan, kept until the list changes: playback
+    /// The last clip list's plans, one for each recent size, kept until the
+    /// list changes: playback
     /// and scrubbing ask for many instants of one document, and the plan
     /// is the half of a frame that does not depend on the instant.
-    plan: Arc<Mutex<Option<PlanEntry>>>,
+    plan: Arc<Mutex<Vec<PlanEntry>>>,
     /// The files a coming cut leads into that playback has already sent
     /// to be opened early, so each is opened once and not once a frame.
     early: Arc<Mutex<Vec<PathBuf>>>,
@@ -113,7 +114,7 @@ impl Monitor {
     pub fn new() -> Self {
         Self {
             pool: Arc::clone(crate::scheduler().pool()),
-            plan: Arc::new(Mutex::new(None)),
+            plan: Arc::new(Mutex::new(Vec::new())),
             early: Arc::new(Mutex::new(Vec::new())),
             #[cfg(feature = "gpu")]
             gpu: None,
@@ -127,7 +128,7 @@ impl Monitor {
     pub fn with_gpu(device: wgpu::Device, queue: wgpu::Queue) -> Self {
         Self {
             pool: Arc::clone(crate::scheduler().pool()),
-            plan: Arc::new(Mutex::new(None)),
+            plan: Arc::new(Mutex::new(Vec::new())),
             early: Arc::new(Mutex::new(Vec::new())),
             gpu: Some(Arc::new(Mutex::new(
                 concat_render::WgpuCompositor::with_device(device, queue),
@@ -277,14 +278,15 @@ impl Monitor {
             .plan
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(entry) = slot.as_ref()
-            && entry.width == spec.width
-            && entry.height == spec.height
-            && entry.rate == rate
-            && entry.color_space == spec.color_space
-            && entry.canvas == spec.canvas
-            && (Arc::ptr_eq(&entry.clips, &clips) || *entry.clips == *clips)
-        {
+        // Plans of an older clip list are of no more use.
+        slot.retain(|entry| Arc::ptr_eq(&entry.clips, &clips) || *entry.clips == *clips);
+        if let Some(entry) = slot.iter().find(|entry| {
+            entry.width == spec.width
+                && entry.height == spec.height
+                && entry.rate == rate
+                && entry.color_space == spec.color_space
+                && entry.canvas == spec.canvas
+        }) {
             return Arc::clone(&entry.plan);
         }
         let plan = Arc::new(concat_export::preview_plan(
@@ -296,7 +298,11 @@ impl Monitor {
             spec.color_space,
             spec.canvas,
         ));
-        *slot = Some(PlanEntry {
+        // Playing, scrubbing and paused each draw at their own size.
+        if slot.len() >= 3 {
+            slot.remove(0);
+        }
+        slot.push(PlanEntry {
             clips,
             width: spec.width,
             height: spec.height,
@@ -404,20 +410,20 @@ impl Monitor {
     /// clip's measured movement - has changed under a clip list that has
     /// not.
     pub fn forget_plan(&self) {
-        *self
-            .plan
+        self.plan
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clear();
     }
 
     /// Forgets every cached frame, reader and plan, for when the project
     /// closes.
     pub fn clear(&self) {
         self.pool.clear();
-        *self
-            .plan
+        self.plan
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clear();
         self.early
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
